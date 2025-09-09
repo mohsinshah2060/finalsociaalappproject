@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'home_page.dart';
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  Future<void> _signIn() async {
+    await Supabase.instance.client.auth.signInWithPassword(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    setState(() {});
+  }
+
+  Future<void> _signUp() async {
+    await Supabase.instance.client.auth.signUp(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session != null) return const HomePage();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text("Login/Register")),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(controller: _emailController, decoration: const InputDecoration(labelText: "Email")),
+            TextField(controller: _passwordController, decoration: const InputDecoration(labelText: "Password"), obscureText: true),
+            ElevatedButton(onPressed: _signIn, child: const Text("Login")),
+            ElevatedButton(onPressed: _signUp, child: const Text("Register")),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,85 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final captionController = TextEditingController();
+  File? _image;
+
+  Future<void> _pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() {
+        _image = File(picked.path);
+      });
+    }
+  }
+
+  Future<void> _uploadPost() async {
+    if (_image == null) return;
+
+    final supabase = Supabase.instance.client;
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      debugPrint("User not logged in!");
+      return;
+    }
+
+    final fileName = "${DateTime.now().millisecondsSinceEpoch}.jpg";
+
+    // 1. Upload to Supabase Storage
+    await supabase.storage.from('post_images').upload(fileName, _image!);
+
+    // 2. Get Public URL
+    final imageUrl = supabase.storage
+        .from('post_images')
+        .getPublicUrl(fileName);
+
+    // 3. Save to Posts Table
+    await supabase.from('posts').insert({
+      'user_id': user.id,
+      'image_url': imageUrl,
+      'caption': captionController.text,
+    });
+
+    captionController.clear();
+    setState(() {
+      _image = null;
+    });
+
+    debugPrint("✅ Post uploaded!");
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Social App")),
+      body: Column(
+        children: [
+          TextField(
+            controller: captionController,
+            decoration: const InputDecoration(hintText: "Write a caption..."),
+          ),
+          if (_image != null) Image.file(_image!, height: 150), // preview
+          ElevatedButton(
+            onPressed: _pickImage,
+            child: const Text("Choose Image"),
+          ),
+          ElevatedButton(
+            onPressed: _uploadPost,
+            child: const Text("Upload Post"),
+          ),
+        ],
+      ),
+    );
+  }
+}
