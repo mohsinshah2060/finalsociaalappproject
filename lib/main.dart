@@ -370,7 +370,7 @@ class PostWidget extends StatelessWidget {
                 ),
                 Text('$commentCount'),
                 Spacer(),
-                // Add the edit button, shown only if `onEdit` is not null
+
                 if (onEdit != null)
                   IconButton(
                     icon: Icon(Icons.edit, color: Colors.blue),
